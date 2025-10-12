@@ -76,6 +76,9 @@ void OSD_Thread::Assign(const OSD_Thread& other)
       return;
     }
   }
+#elif defined(__WASM32_UNKNOWN_UNKNOWN__)
+  // WASM: no threading support
+  (void)other;
 #else
   // On Unix/Linux, just copy the thread id
   myThread = other.myThread;
@@ -181,6 +184,12 @@ bool OSD_Thread::Run(void* const data,
     free(adata);
   }
 
+#elif defined(__WASM32_UNKNOWN_UNKNOWN__)
+
+  // WASM: no threading support, return false
+  (void)data;
+  myThread = OSD_PTHREAD_NULL;
+
 #else
 
   if (pthread_create(&myThread, nullptr, myFunc, data) != 0)
@@ -206,6 +215,10 @@ void OSD_Thread::Detach()
   // On Windows, close current handle
   if (myThread)
     CloseHandle(myThread);
+
+#elif defined(__WASM32_UNKNOWN_UNKNOWN__)
+
+  // WASM: no threading support, nothing to detach
 
 #else
 
@@ -252,6 +265,9 @@ bool OSD_Thread::Wait(void*& theResult)
   myThread   = OSD_PTHREAD_NULL;
   myThreadId = 0;
   return true;
+#elif defined(__WASM32_UNKNOWN_UNKNOWN__)
+  // WASM: no threading support
+  return false;
 #else
   // On Unix/Linux, join the thread
   if (pthread_join(myThread, &theResult) != 0)
@@ -299,6 +315,10 @@ bool OSD_Thread::Wait(const int theTimeMs, void*& theResult)
     return false;
   }
 
+  return false;
+#elif defined(__WASM32_UNKNOWN_UNKNOWN__)
+  // WASM: no threading support
+  (void)theTimeMs;
   return false;
 #else
   #if defined(__GLIBC__) && defined(__GLIBC_PREREQ)
@@ -361,6 +381,9 @@ Standard_ThreadId OSD_Thread::Current()
 {
 #ifdef _WIN32
   return GetCurrentThreadId();
+#elif defined(__WASM32_UNKNOWN_UNKNOWN__)
+  // WASM: return a dummy thread ID
+  return (Standard_ThreadId)1;
 #else
   return (Standard_ThreadId)pthread_self();
 #endif
