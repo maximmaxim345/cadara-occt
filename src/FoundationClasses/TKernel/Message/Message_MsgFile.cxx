@@ -283,9 +283,9 @@ bool Message_MsgFile::LoadFile(const char* const theFileName)
   }
 
 #if defined(__WASM32_UNKNOWN_UNKNOWN__)
-  // WASM: No filesystem available, return success to prevent exceptions
+  // WASM: No filesystem available, so callers fall back to the built-in messages
   (void)theFileName;
-  return true;
+  return false;
 #else
   //    Open the file
   FILE* anMsgFile = OSD_OpenFile(theFileName, "rb");
@@ -390,14 +390,6 @@ bool Message_MsgFile::LoadFromEnv(const char* const theEnvName,
 
 bool Message_MsgFile::LoadFromString(const char* const theContent, const int theLength)
 {
-#if defined(__WASM32_UNKNOWN_UNKNOWN__)
-  // WASM: Cannot allocate large buffers reliably. Return success to allow
-  // OpenCASCADE initialization without exceptions. Message lookups will fail
-  // gracefully instead of crashing.
-  (void)theContent;
-  (void)theLength;
-  return true;
-#else
   int                aStringSize = theLength >= 0 ? theLength : (int)strlen(theContent);
   NCollection_Buffer aBuffer(NCollection_BaseAllocator::CommonBaseAllocator());
   if (aStringSize <= 0 || !aBuffer.Allocate(aStringSize + 2))
@@ -410,7 +402,6 @@ bool Message_MsgFile::LoadFromString(const char* const theContent, const int the
   aBuffer.ChangeData()[aStringSize + 1] = '\0';
   char* anMsgBuffer                     = reinterpret_cast<char*>(aBuffer.ChangeData());
   return ::loadFile(anMsgBuffer);
-#endif
 }
 
 //=======================================================================
