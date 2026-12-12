@@ -31,6 +31,8 @@
 #include <Standard_RangeError.hxx>
 #include <Standard_Type.hxx>
 
+#include <cmath>
+
 IMPLEMENT_STANDARD_RTTIEXT(Geom_TrimmedCurve, Geom_BoundedCurve)
 
 typedef Geom_TrimmedCurve TrimmedCurve;
@@ -101,6 +103,11 @@ void Geom_TrimmedCurve::SetTrim(const double U1,
   if (U1 == U2)
   {
     throw Standard_ConstructionError("Geom_TrimmedCurve::U1 == U2");
+  }
+  // A NaN bound fails every comparison below, so Reverse and SetTrim would call each other forever.
+  if (std::isnan(U1) || std::isnan(U2))
+  {
+    throw Standard_ConstructionError("Geom_TrimmedCurve::parameter is not a number");
   }
 
   double Udeb = basisCurve->FirstParameter();
