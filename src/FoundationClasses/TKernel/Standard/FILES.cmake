@@ -53,6 +53,7 @@ set(OCCT_Standard_FILES
   Standard_MultiplyDefined.hxx
   Standard_Mutex.cxx
   Standard_Mutex.hxx
+  Standard_NoThreads.hxx
   Standard_NegativeValue.hxx
   Standard_NoMoreObject.hxx
   Standard_NoSuchObject.hxx

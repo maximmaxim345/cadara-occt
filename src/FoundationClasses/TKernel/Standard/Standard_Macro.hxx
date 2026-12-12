@@ -354,4 +354,8 @@
   #define Standard_CPP17_OR_HIGHER 0
 #endif
 
+#if defined(__WASM32_UNKNOWN_UNKNOWN__) && defined(__cplusplus)
+  #include <Standard_NoThreads.hxx>
+#endif
+
 #endif
