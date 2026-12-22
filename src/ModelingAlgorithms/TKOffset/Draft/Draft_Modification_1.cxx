@@ -1229,46 +1229,80 @@ void Draft_Modification::Perform()
                 FirstCurve = Candidates(1);
               }
 
-              // Glueing
-              NCollection_Sequence<occ::handle<Geom_Curve>> Curves;
-              for (i = 1; i <= i2s.NbLines(); i++)
-              {
-                if (FirstCurve != i2s.Line(i))
-                {
-                  Curves.Append(i2s.Line(i));
-                }
-              }
+              // The distance of the edge to a curve
+              const auto DistToEdge = [&pfv](const occ::handle<Geom_Curve>& theCurve) {
+                const GeomAPI_ProjectPointOnCurve aProj(pfv, theCurve);
+                const double aDist = std::min(pfv.Distance(theCurve->Value(theCurve->FirstParameter())),
+                                              pfv.Distance(theCurve->Value(theCurve->LastParameter())));
+                return aProj.NbPoints() > 0 ? std::min(aDist, aProj.LowerDistance()) : aDist;
+              };
 
-              NCollection_Sequence<occ::handle<Geom_Curve>> ToGlue;
-              gp_Pnt EndPoint = FirstCurve->Value(FirstCurve->LastParameter());
-              bool   added    = true;
-              while (added)
+              // Glueing, once more when another loop of the intersection is nearer to the edge,
+              // since a curve that starts at the seam may belong to the opposite side of the surface
+              NCollection_Sequence<occ::handle<Geom_Curve>> Curves, ToGlue;
+              for (int aTry = 0; aTry < 2 && !FirstCurve.IsNull(); aTry++)
               {
-                added = false;
+                Curves.Clear();
+                ToGlue.Clear();
+                for (i = 1; i <= i2s.NbLines(); i++)
+                {
+                  if (FirstCurve != i2s.Line(i))
+                  {
+                    Curves.Append(i2s.Line(i));
+                  }
+                }
+
+                gp_Pnt EndPoint = FirstCurve->Value(FirstCurve->LastParameter());
+                bool   added    = true;
+                while (added)
+                {
+                  added = false;
+                  for (i = 1; i <= Curves.Length(); i++)
+                  {
+                    occ::handle<Geom_Curve> aCurve = Curves(i);
+                    gp_Pnt                  pfirst, plast;
+                    pfirst = aCurve->Value(aCurve->FirstParameter());
+                    plast  = aCurve->Value(aCurve->LastParameter());
+                    if (pfirst.Distance(EndPoint) <= Precision::Confusion())
+                    {
+                      ToGlue.Append(aCurve);
+                      EndPoint = plast;
+                      Curves.Remove(i);
+                      added = true;
+                      break;
+                    }
+                    if (plast.Distance(EndPoint) <= Precision::Confusion())
+                    {
+                      aCurve->Reverse();
+                      ToGlue.Append(aCurve);
+                      EndPoint = pfirst;
+                      Curves.Remove(i);
+                      added = true;
+                      break;
+                    }
+                  }
+                }
+
+                double DistMin = DistToEdge(FirstCurve);
+                for (i = 1; i <= ToGlue.Length(); i++)
+                {
+                  DistMin = std::min(DistMin, DistToEdge(ToGlue(i)));
+                }
+                occ::handle<Geom_Curve> aNearest;
                 for (i = 1; i <= Curves.Length(); i++)
                 {
-                  occ::handle<Geom_Curve> aCurve = Curves(i);
-                  gp_Pnt                  pfirst, plast;
-                  pfirst = aCurve->Value(aCurve->FirstParameter());
-                  plast  = aCurve->Value(aCurve->LastParameter());
-                  if (pfirst.Distance(EndPoint) <= Precision::Confusion())
+                  const double Dist = DistToEdge(Curves(i));
+                  if (Dist - DistMin < -Precision::Confusion())
                   {
-                    ToGlue.Append(aCurve);
-                    EndPoint = plast;
-                    Curves.Remove(i);
-                    added = true;
-                    break;
-                  }
-                  if (plast.Distance(EndPoint) <= Precision::Confusion())
-                  {
-                    aCurve->Reverse();
-                    ToGlue.Append(aCurve);
-                    EndPoint = pfirst;
-                    Curves.Remove(i);
-                    added = true;
-                    break;
+                    DistMin  = Dist;
+                    aNearest = Curves(i);
                   }
                 }
+                if (aNearest.IsNull())
+                {
+                  break;
+                }
+                FirstCurve = aNearest;
               }
 
               if (FirstCurve.IsNull())
