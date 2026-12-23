@@ -761,6 +761,8 @@ protected:
   NCollection_DataMap<TopoDS_Shape, TopoDS_Shape, TopTools_ShapeMapHasher>          myEdgeFirstFace;
   bool                                                                              done;
   bool                                                                              hasresult;
+  //! Set where the corner at an end of a fillet can give a broken solid: only a valid result is done.
+  bool                                                                              myToCheckResult;
 
 private:
   Standard_EXPORT bool FaceTangency(const TopoDS_Edge&   E0,

@@ -2576,6 +2576,13 @@ void ChFi3d_Builder::PerformIntersectionAtEnd(const int Index)
   {
     nbface  = 1;
     Face[0] = face;
+    if (Edge[2].IsNull())
+    {
+      // Only a corner of three or four faces fills Edge[2]. With more, the other faces
+      // of the corner can keep edges that the fillet cuts off, which gives a broken solid.
+      Edge[2]         = CV2.Arc();
+      myToCheckResult = true;
+    }
     Edge[1] = Edge[2];
   }
 

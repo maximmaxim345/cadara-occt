@@ -17,6 +17,7 @@
 #include <Adaptor2d_Curve2d.hxx>
 #include <Blend_FuncInv.hxx>
 #include <BRepBlend_Line.hxx>
+#include <BRepCheck_Analyzer.hxx>
 #include <BRepLib.hxx>
 #include <BRepTopAdaptor_TopolTool.hxx>
 #include <ChFi3d_Builder.hxx>
@@ -232,6 +233,7 @@ void ChFi3d_Builder::Compute()
   TopOpeBRepDS_DataStructure& DStr = myDS->ChangeDS();
   done                             = true;
   hasresult                        = false;
+  myToCheckResult                  = false;
 
   // filling of myVDatatMap
   NCollection_List<occ::handle<ChFiDS_Stripe>>::Iterator itel;
@@ -576,6 +578,10 @@ void ChFi3d_Builder::Compute()
 #ifdef OCCT_DEBUG // perf
       ChFi3d_ResultChron(cl_setregul, t_setregul);
 #endif
+      if (done && myToCheckResult)
+      {
+        done = BRepCheck_Analyzer(myShapeResult).IsValid();
+      }
     }
   }
 #ifdef OCCT_DEBUG // perf
