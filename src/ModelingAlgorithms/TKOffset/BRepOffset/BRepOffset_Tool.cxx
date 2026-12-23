@@ -1290,6 +1290,11 @@ static void CheckIntersFF(const BOPDS_PDS&                                      
       for (; aPBIt.More(); aPBIt.Next())
       {
         const occ::handle<BOPDS_PaveBlock>& aPB    = aPBIt.Value();
+        if (!aPB->HasEdge())
+        {
+          // Edge() is -1 where the intersection made no edge of the block.
+          throw Standard_Failure("BRepOffset_Tool: an intersection of two faces has no edge");
+        }
         int                                 nSect  = aPB->Edge();
         const TopoDS_Edge&                  anEdge = *(TopoDS_Edge*)&pDS->Shape(nSect);
         BB.Add(Edges, anEdge);
@@ -1519,6 +1524,11 @@ void BRepOffset_Tool::Inter3D(const TopoDS_Face&              F1,
       for (; aPBIt.More(); aPBIt.Next())
       {
         const occ::handle<BOPDS_PaveBlock>& aPB    = aPBIt.Value();
+        if (!aPB->HasEdge())
+        {
+          // Edge() is -1 where the intersection made no edge of the block.
+          throw Standard_Failure("BRepOffset_Tool: an intersection of two faces has no edge");
+        }
         int                                 nSect  = aPB->Edge();
         const TopoDS_Edge&                  anEdge = *(TopoDS_Edge*)&pDS->Shape(nSect);
         if (!TrueEdges.IsEmpty() && !TrueEdges.Contains(anEdge))
