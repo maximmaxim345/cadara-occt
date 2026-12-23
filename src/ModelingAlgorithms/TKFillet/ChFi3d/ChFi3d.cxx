@@ -22,6 +22,7 @@
 #include <gp_Pnt2d.hxx>
 #include <gp_Vec.hxx>
 #include <Precision.hxx>
+#include <Standard_NullObject.hxx>
 #include <TopoDS.hxx>
 #include <TopoDS_Edge.hxx>
 #include <BRepTools.hxx>
@@ -162,6 +163,12 @@ bool ChFi3d::IsTangentFaces(const TopoDS_Edge&  theEdge,
                             const TopoDS_Face&  theFace2,
                             const GeomAbs_Shape theOrder)
 {
+  if (theFace1.IsNull() || theFace2.IsNull())
+  {
+    // Where a fillet ends at a corner of many edges, the builder can ask with a face it did not find.
+    throw Standard_NullObject("ChFi3d::IsTangentFaces: an edge without two faces");
+  }
+
   if (theOrder == GeomAbs_G1 && BRep_Tool::Continuity(theEdge, theFace1, theFace2) != GeomAbs_C0)
   {
     return true;
