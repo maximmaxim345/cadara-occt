@@ -1505,7 +1505,12 @@ void GeomLib::ExtendSurfByLength(occ::handle<Geom_BoundedSurface>& Surface,
 
   //  BSplineSurface format with a degree sufficient for the desired continuity
   occ::handle<Geom_BSplineSurface> BS = occ::down_cast<Geom_BSplineSurface>(Surface);
-  if (BS.IsNull())
+  if (!BS.IsNull())
+  {
+    // The surface can belong to a face the caller only reads.
+    BS = occ::down_cast<Geom_BSplineSurface>(BS->Copy());
+  }
+  else
   {
     // BS = GeomConvert::SurfaceToBSplineSurface(Surface);
     constexpr double                 Tol   = Precision::Confusion(); // 1.e-4;
